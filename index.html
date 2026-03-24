@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amy's Closet - Heavenly Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        heaven: '#faf9f6',
+                        pearl: '#fdfcfb',
+                        blush: '#f4ece6',
+                        gold: '#d4af37',
+                        charcoal: '#2c2c2c'
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            background-color: #faf9f6;
+            color: #2c2c2c;
+            overflow-x: hidden;
+        }
+
+        /* Heavenly 3D Canvas Layer */
+        #webgl-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Ethereal Glassmorphism */
+        .glass-heaven {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px rgba(220, 210, 200, 0.3);
+        }
+
+        /* Soft Glow Effects */
+        .glow-image {
+            box-shadow: 0 20px 50px rgba(244, 236, 230, 0.8), 0 0 100px rgba(255, 255, 255, 0.5);
+        }
+
+        /* 3D Perspective specific for heavenly cards */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+
+        .heavenly-card {
+            transition: transform 0.1s ease-out;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.04);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 100%);
+        }
+
+        .heavenly-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 100%);
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        .perspective-1000:hover .heavenly-card::after {
+            opacity: 1;
+        }
+
+        .z-float-base {
+            transform: translateZ(20px);
+        }
+
+        .z-float-high {
+            transform: translateZ(50px);
+        }
+
+        /* Floating animations for imagery */
+        @keyframes gentle-float {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-15px) rotate(0.5deg);
+            }
+        }
+
+        .float-gentle {
+            animation: gentle-float 6s ease-in-out infinite;
+        }
+
+        @keyframes gentle-float-delayed {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-12px) rotate(-0.5deg);
+            }
+        }
+
+        .float-delayed {
+            animation: gentle-float-delayed 7s ease-in-out infinite 1s;
+        }
+
+        /* Typography Elegance */
+        .text-gradient {
+            background: linear-gradient(to right, #2c2c2c, #8a735b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #faf9f6;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #dcd0c5;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #cbbba9;
+        }
+
+        /* Slide In Animation for Cart Items */
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .cart-item-anim {
+            animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+
+<body class="selection:bg-blush selection:text-charcoal relative">
+
+    <!-- 3D Heavenly Bubbles Canvas -->
+    <div id="webgl-container"></div>
+
+    <!-- UI Overlay container -->
+    <div class="relative z-10">
+
+        <!-- Heavenly Nav -->
+        <nav class="fixed w-full z-50 transition-all duration-500 py-4 px-4 sm:py-6 sm:px-8" id="navbar">
+            <div
+                class="max-w-7xl mx-auto flex justify-between items-center glass-heaven rounded-full px-4 py-2 sm:px-8 sm:py-3">
+                <a href="#"
+                    class="text-lg sm:text-xl font-medium tracking-[0.2em] uppercase flex items-center gap-2 sm:gap-3">
+                    <span class="font-serif italic text-xl sm:text-2xl text-gold">A</span>
+                    AMY'S
+                </a>
+                <div class="hidden md:flex space-x-12 text-xs font-medium tracking-[0.3em] uppercase text-gray-500">
+                    <a href="#hero" class="hover:text-charcoal transition-colors">Home</a>
+                    <a href="#vision" class="hover:text-charcoal transition-colors">The Vision</a>
+                    <a href="#collection" class="hover:text-charcoal transition-colors">Collection</a>
+                </div>
+                <!-- Functional Options -->
+                <div class="flex items-center gap-4 sm:gap-6 text-gray-600">
+                    <!-- Search Button -->
+                    <button id="search-btn" class="w-5 h-5 hover:text-charcoal hover:scale-110 transition-all"><svg
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg></button>
+                    <!-- Cart Button -->
+                    <button id="cart-btn"
+                        class="w-5 h-5 relative hover:text-charcoal hover:scale-110 transition-all"><svg fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                        </svg>
+                        <span id="cart-count"
+                            class="absolute -top-2 -right-3 bg-blush text-charcoal font-medium text-[10px] w-5 h-5 rounded-full flex items-center justify-center border border-white">0</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Ethereal Hero Section -->
+        <section id="hero"
+            class="min-h-[85vh] sm:min-h-screen flex items-center relative px-4 sm:px-6 pt-24 sm:pt-32 pb-12 sm:pb-20 overflow-hidden">
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-16 items-center">
+
+                <!-- Left: Typography -->
+                <div class="z-10 text-center lg:text-left">
+                    <p
+                        class="text-gold font-sans text-[10px] sm:text-xs uppercase tracking-[0.4em] mb-4 sm:mb-6 inline-block bg-white/50 px-4 py-2 rounded-full backdrop-blur-sm border border-white">
+                        Luxury Redefined</p>
+                    <h1
+                        class="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-serif font-light leading-[1.1] mb-4 sm:mb-8 text-charcoal">
+                        Elegance in <br>
+                        <span class="italic text-gradient">Every Layer ✨</span>
+                    </h1>
+                    <p class="text-lg text-gray-500 font-light mb-12 max-w-md mx-auto lg:mx-0 leading-relaxed">
+                        Curated Bangkok imports to embrace your inner goddess. Soft, powerful, and breath-taking
+                        collections designed for the modern muse.
+                    </p>
+                    <a href="#collection" class="inline-flex items-center gap-4 group cursor-pointer">
+                        <span
+                            class="bg-charcoal text-white px-8 py-4 rounded-full font-medium tracking-widest uppercase text-xs hover:bg-gold transition-colors duration-500 shadow-lg group-hover:shadow-gold/30">
+                            Discover the Magic
+                        </span>
+                        <div
+                            class="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center group-hover:border-gold transition-colors bg-white">
+                            <svg class="w-4 h-4 text-gray-500 group-hover:text-gold transition-colors" fill="none"
+                                stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                            </svg>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Right: Owner/Model Image 1 -->
+                <div class="relative z-10 flex justify-center lg:justify-end">
+                    <div
+                        class="relative w-[80vw] max-w-[320px] sm:max-w-none sm:w-[400px] h-[115vw] max-h-[460px] sm:max-h-none sm:h-[600px] perspective-1000 float-gentle">
+                        <div
+                            class="w-full h-full absolute inset-0 bg-white rounded-[150px] sm:rounded-[200px] rotate-3 blur-sm shadow-2xl opacity-50">
+                        </div>
+                        <div
+                            class="w-full h-full relative rounded-t-[150px] sm:rounded-t-[200px] rounded-b-2xl sm:rounded-b-3xl overflow-hidden shadow-2xl glow-image border-[6px] sm:border-[8px] border-white/80 bg-blush">
+                            <img src="owner1.jpg" alt="Amy's Closet Founder"
+                                class="object-cover w-full h-full opacity-90 hover:opacity-100 transition duration-700">
+                        </div>
+
+                        <!-- Floating Glass Element -->
+                        <div
+                            class="absolute -bottom-6 -left-2 sm:-bottom-10 sm:-left-10 glass-heaven p-4 sm:p-6 rounded-2xl sm:rounded-3xl w-56 sm:w-64 transform translateZ(40px) float-delayed shadow-xl">
+                            <div class="flex items-center gap-4">
+                                <div
+                                    class="w-10 h-10 rounded-full bg-gold/20 flex items-center justify-center text-gold text-xl">
+                                    ✨</div>
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-widest text-charcoal">New Collection
+                                    </p>
+                                    <p class="text-sm font-serif italic text-gray-500">Divine Bangkok Imports</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- The Vision / Owner Section 2 -->
+        <section id="vision" class="py-16 sm:py-32 px-4 sm:px-6 relative z-10">
+            <div class="max-w-7xl mx-auto">
+                <div
+                    class="glass-heaven rounded-2xl md:rounded-[3rem] p-6 md:p-20 overflow-hidden relative shadow-[0_20px_50px_rgba(0,0,0,0.03)]">
+                    <div
+                        class="absolute -top-10 sm:-top-20 -right-10 sm:-right-20 w-64 md:w-96 h-64 md:h-96 bg-blush/80 rounded-full blur-3xl z-0">
+                    </div>
+                    <div
+                        class="absolute -bottom-10 sm:-bottom-20 -left-10 sm:-left-20 w-64 md:w-96 h-64 md:h-96 bg-white/80 rounded-full blur-3xl z-0">
+                    </div>
+
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+                        <!-- Left: Owner Image 2 -->
+                        <div class="relative w-full aspect-[3/4] max-w-md mx-auto float-gentle perspective-1000">
+                            <div
+                                class="w-full h-full rounded-[3rem] overflow-hidden border-4 border-white shadow-[0_30px_60px_rgba(0,0,0,0.08)] bg-pearl relative z-10">
+                                <img src="owner2.jpg" alt="The Visionary"
+                                    class="object-cover w-full h-full hover:scale-105 transition duration-1000">
+                            </div>
+                            <div
+                                class="absolute -top-6 -right-6 w-24 h-24 bg-white rounded-full flex items-center justify-center font-serif italic text-sm text-gold shadow-xl rotate-12 z-20 transition-transform hover:scale-110">
+                                For You.
+                            </div>
+                        </div>
+
+                        <!-- Right: Text -->
+                        <div class="text-center lg:text-left">
+                            <h2 class="text-4xl md:text-5xl font-serif italic mb-6 text-charcoal">The Creator's Vision
+                            </h2>
+                            <p class="text-gray-500 font-light leading-relaxed mb-8 text-lg">
+                                "I wanted to build a sanctuary of style. A place where every piece feels like a breath
+                                of fresh air—calm, confident, and unapologetically beautiful. Fashion isn't just
+                                clothing; it's the aura you step into every morning."
+                            </p>
+                            <p class="text-sm font-bold tracking-[0.2em] uppercase text-gold">— Amy</p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3D Collection Catalog (Fully Functional) -->
+        <section id="collection" class="py-16 sm:py-32 px-4 sm:px-6 relative z-10">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center mb-10 sm:mb-20">
+                    <p class="text-gold font-sans text-xs uppercase tracking-[0.4em] mb-4">The Selection</p>
+                    <h2 class="text-4xl sm:text-5xl font-serif italic text-charcoal">Heavenly Drops ☁️💕</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+
+                    <!-- Product 1 -->
+                    <div class="perspective-1000 w-full group cursor-pointer">
+                        <div
+                            class="heavenly-card transform-style-3d relative rounded-[2.5rem] p-6 xl:min-h-[500px] flex flex-col justify-between border border-white">
+                            <span
+                                class="absolute top-6 left-6 z-20 bg-blush/80 backdrop-blur-md text-charcoal text-xs px-4 py-2 rounded-full font-medium tracking-widest uppercase z-float-high border border-white">New</span>
+
+                            <div
+                                class="relative w-full aspect-[4/5] rounded-[1.5rem] overflow-hidden mb-8 z-float-base shadow-[0_20px_40px_rgba(0,0,0,0.06)]">
+                                <img src="product1.png" alt="Pleated Cloud Skirt"
+                                    class="object-cover w-full h-full transition duration-1000 group-hover:scale-105">
+                            </div>
+
+                            <div class="z-float-high relative z-10 text-center">
+                                <h3 class="text-xl font-serif italic mb-2 text-charcoal">Pleated Cloud Skirt</h3>
+                                <p class="text-xs text-gray-400 mb-6 uppercase tracking-[0.2em]">Snow White</p>
+                                <div class="flex justify-between items-center px-1 sm:px-4">
+                                    <span class="text-lg font-medium text-gray-700">LKR 2,800</span>
+                                    <button onclick="addToCart('Pleated Cloud Skirt', 2800, 'product1.png')"
+                                        class="w-10 h-10 rounded-full bg-charcoal text-white flex items-center justify-center hover:bg-gold transition-colors shadow-lg active:scale-90 flex-shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product 2 -->
+                    <div class="perspective-1000 w-full group cursor-pointer mt-0 md:mt-12">
+                        <div
+                            class="heavenly-card transform-style-3d relative rounded-[2.5rem] p-6 xl:min-h-[500px] flex flex-col justify-between border border-white bg-white/60">
+                            <span
+                                class="absolute top-6 left-6 z-20 bg-charcoal/80 backdrop-blur-md text-white text-xs px-4 py-2 rounded-full font-medium tracking-widest uppercase z-float-high">Trending</span>
+
+                            <div
+                                class="relative w-full aspect-[4/5] rounded-[1.5rem] overflow-hidden mb-8 z-float-base shadow-[0_20px_40px_rgba(0,0,0,0.06)]">
+                                <img src="product2.png" alt="Silk Midi Slip"
+                                    class="object-cover w-full h-full transition duration-1000 group-hover:scale-105">
+                            </div>
+
+                            <div class="z-float-high relative z-10 text-center">
+                                <h3 class="text-xl font-serif italic mb-2 text-charcoal">Silk Midi Slip</h3>
+                                <p class="text-xs text-gray-400 mb-6 uppercase tracking-[0.2em]">Rose Beige</p>
+                                <div class="flex justify-between items-center px-1 sm:px-4">
+                                    <span class="text-lg font-medium text-gray-700">LKR 4,500</span>
+                                    <button onclick="addToCart('Silk Midi Slip', 4500, 'product2.png')"
+                                        class="w-10 h-10 rounded-full bg-charcoal text-white flex items-center justify-center hover:bg-gold transition-colors shadow-lg active:scale-90 flex-shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product 3 -->
+                    <div class="perspective-1000 w-full group cursor-pointer mt-0 lg:mt-24">
+                        <div
+                            class="heavenly-card transform-style-3d relative rounded-[2.5rem] p-6 xl:min-h-[500px] flex flex-col justify-between border border-white">
+                            <div
+                                class="relative w-full aspect-[4/5] rounded-[1.5rem] overflow-hidden mb-8 z-float-base shadow-[0_20px_40px_rgba(0,0,0,0.06)]">
+                                <img src="product3.png" alt="Pearl Satin Wrap"
+                                    class="object-cover w-full h-full transition duration-1000 group-hover:scale-105">
+                            </div>
+
+                            <div class="z-float-high relative z-10 text-center">
+                                <h3 class="text-xl font-serif italic mb-2 text-charcoal">Pearl Satin Wrap</h3>
+                                <p class="text-xs text-gray-400 mb-6 uppercase tracking-[0.2em]">Ivory White</p>
+                                <div class="flex justify-between items-center px-1 sm:px-4">
+                                    <span class="text-lg font-medium text-gray-700">LKR 5,800</span>
+                                    <button onclick="addToCart('Pearl Satin Wrap', 5800, 'product3.png')"
+                                        class="w-10 h-10 rounded-full bg-charcoal text-white flex items-center justify-center hover:bg-gold transition-colors shadow-lg active:scale-90 flex-shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Functional Cart Sidebar Overlay -->
+        <div id="cart-modal"
+            class="fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#fdfcfb] z-[70] border-l border-white shadow-[-20px_0_50px_rgba(0,0,0,0.08)] flex flex-col transform translate-x-full transition-transform duration-500 ease-in-out">
+            <div class="p-8 border-b border-gray-100 flex justify-between items-center bg-white/50 backdrop-blur-md">
+                <h3 class="text-2xl font-serif italic text-charcoal">Your Collection</h3>
+                <button id="close-cart"
+                    class="w-10 h-10 flex items-center justify-center rounded-full bg-blush hover:bg-gold hover:text-white transition-colors text-charcoal shadow-sm"><svg
+                        class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M6 18L18 6M6 6l12 12"></path>
+                    </svg></button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-8 bg-[#faf9f6]" id="cart-items">
+                <div id="empty-cart-msg" class="text-center mt-20">
+                    <svg class="w-16 h-16 text-gray-200 mx-auto mb-4" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
+                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                    </svg>
+                    <p class="text-gray-400 font-serif italic text-lg">Your heavenly closet is empty.</p>
+                </div>
+            </div>
+
+            <div class="p-8 border-t border-gray-100 bg-white shadow-[0_-10px_40px_rgba(0,0,0,0.02)]">
+                <div class="flex justify-between mb-6">
+                    <span class="text-gray-500 uppercase tracking-widest text-xs font-bold">Total Estimate</span>
+                    <span class="font-bold text-2xl font-serif italic text-charcoal" id="cart-total">LKR 0</span>
+                </div>
+                <!-- Functional Checkout Alert -->
+                <button onclick="checkoutCart()"
+                    class="w-full bg-charcoal text-white py-5 rounded-full font-bold uppercase tracking-[0.2em] text-xs hover:scale-[1.02] transition-transform hover:bg-gold shadow-xl hover:shadow-gold/30">Continue
+                    to Checkout</button>
+            </div>
+        </div>
+
+        <div id="cart-overlay"
+            class="fixed inset-0 bg-white/40 backdrop-blur-sm z-[65] opacity-0 pointer-events-none transition-opacity duration-500">
+        </div>
+
+        <!-- Functional Search Overlay Modal -->
+        <div id="search-modal"
+            class="fixed inset-0 z-[80] bg-white/95 backdrop-blur-2xl opacity-0 pointer-events-none transition-all duration-500 flex flex-col items-center justify-center px-6 transform scale-105">
+            <button id="close-search"
+                class="absolute top-6 right-6 md:top-10 md:right-10 w-10 md:w-12 h-10 md:h-12 flex items-center justify-center rounded-full bg-blush shadow-xl hover:bg-gold hover:text-white transition-colors"><svg
+                    class="w-5 md:w-6 h-5 md:h-6 text-charcoal" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12">
+                    </path>
+                </svg></button>
+            <div class="max-w-3xl w-full text-center">
+                <h2 class="text-3xl sm:text-4xl md:text-5xl font-serif italic mb-8 sm:mb-12 text-charcoal">What are you
+                    looking for?</h2>
+                <div class="relative max-w-2xl mx-auto">
+                    <input type="text" id="search-input" placeholder="Search for dresses..."
+                        class="w-full text-xl sm:text-2xl md:text-3xl bg-transparent border-b border-charcoal/20 focus:border-charcoal outline-none py-4 pr-12 pl-2 text-charcoal font-light placeholder-gray-300 transition-colors text-center font-serif italic">
+                    <button onclick="performSearch()"
+                        class="absolute right-0 top-1/2 -translate-y-1/2 p-2 sm:p-4 text-gray-400 hover:text-charcoal transition-colors"><svg
+                            class="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg></button>
+                </div>
+                <p id="search-feedback"
+                    class="text-gray-400 mt-6 sm:mt-8 font-light tracking-widest uppercase text-[10px] sm:text-sm opacity-0 transition-opacity">
+                    Press enter to search the database</p>
+            </div>
+        </div>
+
+        <!-- Elegant Footer -->
+        <footer
+            class="bg-pearl pt-16 sm:pt-24 pb-8 sm:pb-12 px-4 sm:px-6 border-t border-white shadow-[0_-10px_40px_rgba(0,0,0,0.02)] relative z-10 mt-12 sm:mt-20">
+            <div class="max-w-4xl mx-auto text-center">
+                <a href="#" class="text-3xl sm:text-4xl font-serif italic text-charcoal mb-6 sm:mb-8 inline-block">Amy's
+                    Closet</a>
+                <div
+                    class="flex justify-center gap-6 sm:gap-10 mb-8 sm:mb-12 text-xs sm:text-sm font-medium tracking-[0.2em] uppercase text-gray-500 flex-wrap">
+                    <a href="#" class="hover:text-gold transition-colors">Instagram</a>
+                    <a href="https://www.tiktok.com/@liveyourlife575?_r=1&_t=ZS-94xUzVkwZGv" target="_blank"
+                        class="hover:text-gold transition-colors">TikTok</a>
+                    <a href="#collection" class="hover:text-gold transition-colors">Shop</a>
+                    <a href="https://wa.me/94707231998" target="_blank"
+                        class="hover:text-gold transition-colors">WhatsApp</a>
+                </div>
+                <div class="w-16 sm:w-24 h-[1px] bg-gray-300 mx-auto mb-6 sm:mb-8"></div>
+                <p class="text-[10px] sm:text-xs font-light text-gray-400 uppercase tracking-[0.2em]">© 2026 Amy's
+                    Closet. Experience
+                    The Divine.</p>
+            </div>
+        </footer>
+
+        <!-- Floating Social Buttons -->
+        <div class="fixed bottom-6 right-6 z-[90] flex flex-col items-end gap-3">
+            <div class="bg-white/90 backdrop-blur-md px-4 py-2 rounded-full shadow-lg text-[10px] sm:text-xs font-bold tracking-widest uppercase text-charcoal border border-pink-100 flex items-center gap-2 mb-2 animate-bounce hover:scale-105 transition-transform cursor-pointer"
+                style="animation-duration: 3s;">
+                <span>Join our family</span> <span class="text-lg">💕</span>
+            </div>
+
+            <a href="https://www.tiktok.com/@liveyourlife575?_r=1&_t=ZS-94xUzVkwZGv" target="_blank"
+                class="bg-black text-white w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:scale-110 transition-transform hover:-rotate-12 duration-300">
+                <svg fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5 sm:w-6 sm:h-6">
+                    <path
+                        d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                </svg>
+            </a>
+
+            <a href="https://wa.me/94707231998" target="_blank"
+                class="bg-[#25D366] text-white w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shadow-[0_10px_30px_rgba(37,211,102,0.4)] hover:scale-110 transition-transform hover:rotate-12 duration-300">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="currentColor" viewBox="0 0 24 24">
+                    <path
+                        d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.418-.099.824z" />
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <!-- Interactive Scripts -->
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        /**
+         * 1. 3D Background - Heavenly Wind & Rose Petals
+         */
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#faf9f6');
+        scene.fog = new THREE.FogExp2('#faf9f6', 0.015);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 40;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.getElementById('webgl-container').appendChild(renderer.domElement);
+
+        const particlesGroup = new THREE.Group();
+        scene.add(particlesGroup);
+
+        // --- Cute 3D Glass Bubbles ---
+        const bubbleGeo = new THREE.SphereGeometry(1, 32, 32);
+        const bubbleMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            transmission: 0.9,     // Glass-like
+            opacity: 1,
+            metalness: 0,
+            roughness: 0.1,
+            ior: 1.52,
+            thickness: 0.5,
+            clearcoat: 1,
+            clearcoatRoughness: 0.1
+        });
+        const bubbles = [];
+        for (let i = 0; i < 30; i++) {
+            const mesh = new THREE.Mesh(bubbleGeo, bubbleMat);
+            const scale = Math.random() * 0.6 + 0.2;
+            mesh.scale.set(scale, scale, scale);
+            mesh.position.set((Math.random() - 0.5) * 120, (Math.random() - 0.5) * 80 + 20, (Math.random() - 0.5) * 50 - 10);
+            mesh.userData = {
+                riseSpeed: Math.random() * 0.03 + 0.01,
+                windPhase: Math.random() * Math.PI * 2,
+                rotSpeedX: (Math.random() - 0.5) * 0.01,
+                rotSpeedY: (Math.random() - 0.5) * 0.01,
+                rotSpeedZ: (Math.random() - 0.5) * 0.01
+            };
+            bubbles.push(mesh);
+            particlesGroup.add(mesh);
+        }
+
+        // --- Cute 3D Pink Hearts ---
+        const heartShape = new THREE.Shape();
+        const x = 0, y = 0;
+        heartShape.moveTo(x + 5, y + 5);
+        heartShape.bezierCurveTo(x + 5, y + 5, x + 4, y, x, y);
+        heartShape.bezierCurveTo(x - 6, y, x - 6, y + 7, x - 6, y + 7);
+        heartShape.bezierCurveTo(x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19);
+        heartShape.bezierCurveTo(x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7);
+        heartShape.bezierCurveTo(x + 16, y + 7, x + 16, y, x + 10, y);
+        heartShape.bezierCurveTo(x + 7, y, x + 5, y + 5, x + 5, y + 5);
+
+        const extrudeSettings = { depth: 2, bevelEnabled: true, bevelSegments: 3, steps: 2, bevelSize: 1, bevelThickness: 1 };
+        const heartGeo = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+        heartGeo.computeBoundingBox();
+        const bBox = heartGeo.boundingBox;
+        heartGeo.translate(-0.5 * (bBox.max.x + bBox.min.x), -0.5 * (bBox.max.y + bBox.min.y), -0.5 * (bBox.max.z + bBox.min.z));
+
+        const heartMat = new THREE.MeshPhysicalMaterial({
+            color: 0xff99bb,
+            emissive: 0xff6699,
+            emissiveIntensity: 0.15,
+            metalness: 0.1,
+            roughness: 0.2,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1
+        });
+
+        const hearts = [];
+        for (let i = 0; i < 20; i++) {
+            const heart = new THREE.Mesh(heartGeo, heartMat);
+            const scale = Math.random() * 0.08 + 0.04;
+            heart.scale.set(scale, -scale, scale); // invert Y for proper right-side up heart
+            heart.position.set((Math.random() - 0.5) * 150, (Math.random() - 0.5) * 100, (Math.random() - 0.5) * 50 - 10);
+            heart.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+            heart.userData = {
+                floatSpeed: Math.random() * 0.03 + 0.01,
+                floatPhase: Math.random() * Math.PI * 2,
+                rotSpeedY: (Math.random() - 0.5) * 0.02
+            };
+            hearts.push(heart);
+            particlesGroup.add(heart);
+        }
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 2.5);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xf4ece6, 1.5);
+        dirLight.position.set(20, 30, 20);
+        scene.add(dirLight);
+
+        let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0, scrollY = 0;
+        const windowHalfX = window.innerWidth / 2;
+        const windowHalfY = window.innerHeight / 2;
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX - windowHalfX);
+            mouseY = (event.clientY - windowHalfY);
+        });
+
+        window.addEventListener('scroll', () => { scrollY = window.scrollY; });
+
+        const clock = new THREE.Clock();
+        function animateBg() {
+            requestAnimationFrame(animateBg);
+            const elapsedTime = clock.getElapsedTime();
+
+            targetX = mouseX * 0.0002;
+            targetY = mouseY * 0.0002;
+            particlesGroup.rotation.x += 0.02 * (targetY - particlesGroup.rotation.x);
+            particlesGroup.rotation.y += 0.02 * (targetX - particlesGroup.rotation.y);
+
+            // Parallax scroll effect
+            camera.position.y = -scrollY * 0.015;
+
+            // Animate Glass Bubbles
+            bubbles.forEach(mesh => {
+                mesh.position.y += mesh.userData.riseSpeed;
+                mesh.position.x += Math.sin(elapsedTime + mesh.userData.windPhase) * 0.02;
+
+                mesh.rotation.x += mesh.userData.rotSpeedX;
+                mesh.rotation.y += mesh.userData.rotSpeedY;
+                mesh.rotation.z += mesh.userData.rotSpeedZ;
+
+                // Reset position mapping bounds to camera
+                if (mesh.position.y > 50 + camera.position.y) mesh.position.y = -50 + camera.position.y;
+                if (mesh.position.y < -50 + camera.position.y) mesh.position.y = 50 + camera.position.y;
+                if (mesh.position.x > 60) mesh.position.x = -60;
+                if (mesh.position.x < -60) mesh.position.x = 60;
+            });
+
+            // Animate Cute Pink Hearts
+            hearts.forEach(heart => {
+                heart.position.y += heart.userData.floatSpeed;
+                heart.position.x += Math.sin(elapsedTime * 2 + heart.userData.floatPhase) * 0.05;
+                heart.rotation.y += heart.userData.rotSpeedY;
+
+                // Wrap horizontally
+                if (heart.position.x > 75) {
+                    heart.position.x = -75;
+                } else if (heart.position.x < -75) {
+                    heart.position.x = 75;
+                }
+
+                // Wrap vertically relative to camera
+                if (heart.position.y > 60 + camera.position.y) heart.position.y = -60 + camera.position.y;
+                if (heart.position.y < -60 + camera.position.y) heart.position.y = 60 + camera.position.y;
+            });
+
+            renderer.render(scene, camera);
+        }
+        animateBg();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /**
+         * 2. 3D Hover Parallax
+         */
+        const cards = document.querySelectorAll('.perspective-1000');
+        cards.forEach(card => {
+            const inner = card.querySelector('.heavenly-card');
+            if (!inner) return;
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+                const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+                const rotateY = x * 10;
+                const rotateX = -y * 10;
+                inner.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                inner.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                inner.style.transition = 'transform 0.8s cubic-bezier(0.23, 1, 0.32, 1)';
+                setTimeout(() => { inner.style.transition = 'transform 0.1s ease-out'; }, 800);
+            });
+        });
+
+        // GSAP Scroll Animations
+        gsap.from("#hero h1", { y: 40, opacity: 0, duration: 1.5, delay: 0.2, ease: "power3.out" });
+        gsap.from("#hero p", { y: 30, opacity: 0, duration: 1.5, delay: 0.5, ease: "power3.out" });
+        gsap.from("#hero a", { y: 20, opacity: 0, duration: 1.5, delay: 0.8, ease: "power3.out" });
+        gsap.from("#hero .perspective-1000", { opacity: 0, scale: 0.9, duration: 2, delay: 0.3, ease: "power2.out" });
+
+        gsap.from("#vision .glass-heaven", {
+            scrollTrigger: { trigger: "#vision", start: "top 80%" },
+            y: 50, opacity: 0, duration: 1.5, ease: "power3.out"
+        });
+
+        gsap.from("#collection .perspective-1000", {
+            scrollTrigger: { trigger: "#collection", start: "top 70%" },
+            y: 60, opacity: 0, duration: 1.5, stagger: 0.2, ease: "power3.out"
+        });
+
+        // Navbar blur effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('bg-white/40', 'backdrop-blur-md');
+            } else {
+                nav.classList.remove('bg-white/40', 'backdrop-blur-md');
+            }
+        });
+
+        /**
+         * 3. Fully Functional Shopping Cart Modals & Logic
+         */
+        const cartModal = document.getElementById('cart-modal');
+        const cartOverlay = document.getElementById('cart-overlay');
+        const cartItemsContainer = document.getElementById('cart-items');
+        const cartTotalEl = document.getElementById('cart-total');
+        const cartCountEl = document.getElementById('cart-count');
+
+        let cart = [];
+
+        function toggleCart() {
+            const isOpen = cartModal.classList.contains('translate-x-0');
+            if (isOpen) {
+                cartModal.classList.remove('translate-x-0');
+                cartModal.classList.add('translate-x-full');
+                cartOverlay.style.opacity = '0';
+                cartOverlay.style.pointerEvents = 'none';
+            } else {
+                cartModal.classList.remove('translate-x-full');
+                cartModal.classList.add('translate-x-0');
+                cartOverlay.style.opacity = '1';
+                cartOverlay.style.pointerEvents = 'auto';
+            }
+        }
+
+        document.getElementById('cart-btn').addEventListener('click', toggleCart);
+        document.getElementById('close-cart').addEventListener('click', toggleCart);
+        cartOverlay.addEventListener('click', toggleCart);
+
+        // Global Add To Cart function
+        window.addToCart = function (name, price, img) {
+            cart.push({ id: Date.now(), name, price, img });
+            updateCartUI();
+
+            // Notification pop on button
+            gsap.fromTo(document.getElementById('cart-btn'), { scale: 1.4 }, { scale: 1, duration: 0.5, ease: "elastic.out(1, 0.4)" });
+            toggleCart(); // Auto open cart to show it was added
+        }
+
+        function updateCartUI() {
+            cartCountEl.innerText = cart.length;
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = `
+                    <div id="empty-cart-msg" class="text-center mt-20">
+                        <svg class="w-16 h-16 text-gray-200 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                        <p class="text-gray-400 font-serif italic text-lg">Your heavenly closet is empty.</p>
+                    </div>`;
+                cartTotalEl.innerText = 'LKR 0';
+                return;
+            }
+
+            let html = '';
+            let total = 0;
+
+            cart.forEach((item, index) => {
+                total += item.price;
+                html += `
+                    <div class="cart-item-anim flex gap-4 items-center mb-6 p-4 rounded-2xl bg-white shadow-sm border border-gray-100 relative group overflow-hidden">
+                        <div class="w-20 h-24 rounded-xl overflow-hidden bg-blush flex-shrink-0">
+                            <img src="${item.img}" alt="${item.name}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-charcoal mb-1 text-sm">${item.name}</h4>
+                            <p class="text-gold font-serif italic text-lg">LKR ${item.price.toLocaleString()}</p>
+                        </div>
+                        <button onclick="removeFromCart(${index})" class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-red-400 hover:bg-red-50 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                `;
+            });
+
+            cartItemsContainer.innerHTML = html;
+            cartTotalEl.innerText = `LKR ${total.toLocaleString()}`;
+        }
+
+        window.removeFromCart = function (index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        window.checkoutCart = function () {
+            if (cart.length === 0) {
+                alert("Please add items to your cart first!");
+            } else {
+                alert(`Proceeding to checkout for ${cart.length} items (Total: LKR ${cart.reduce((a, b) => a + b.price, 0).toLocaleString()}). Redirecting to payment gateway...`);
+            }
+        }
+
+        /**
+         * 4. Functional Search Modal Overlay
+         */
+        const searchModal = document.getElementById('search-modal');
+        const searchInput = document.getElementById('search-input');
+        const searchFeedback = document.getElementById('search-feedback');
+
+        function toggleSearch() {
+            const isOpen = searchModal.style.opacity === '1';
+
+            if (isOpen) {
+                searchModal.style.opacity = '0';
+                searchModal.style.pointerEvents = 'none';
+                searchModal.style.transform = 'scale(1.05)';
+                searchInput.value = '';
+                searchFeedback.style.opacity = '0';
+            } else {
+                searchModal.style.opacity = '1';
+                searchModal.style.pointerEvents = 'auto';
+                searchModal.style.transform = 'scale(1)';
+                setTimeout(() => searchInput.focus(), 300);
+            }
+        }
+
+        document.getElementById('search-btn').addEventListener('click', toggleSearch);
+        document.getElementById('close-search').addEventListener('click', toggleSearch);
+
+        searchInput.addEventListener('input', () => {
+            if (searchInput.value.length > 0) {
+                searchFeedback.style.opacity = '1';
+            } else {
+                searchFeedback.style.opacity = '0';
+            }
+        });
+
+        // Trigger search on Enter key
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        window.performSearch = function () {
+            const query = searchInput.value.trim();
+            if (query) {
+                searchFeedback.innerText = `Searching the boutique for "${query}"...`;
+
+                // Simulate an API call / Search filter
+                setTimeout(() => {
+                    toggleSearch();
+                    // Scroll to collection
+                    document.getElementById('collection').scrollIntoView({ behavior: 'smooth' });
+                    // Quick highlight animation on cards to show "results"
+                    gsap.fromTo(".heavenly-card", { boxShadow: "0 0 50px rgba(212,175,55,0.5)" }, { boxShadow: "0 30px 60px rgba(0,0,0,0.04)", duration: 2 });
+
+                    searchFeedback.innerText = "Press enter to search the database"; // reset
+                }, 800);
+            }
+        }
+
+    </script>
+</body>
+
+</html>
